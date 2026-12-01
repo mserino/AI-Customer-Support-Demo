@@ -1,5 +1,57 @@
 # AI customer support
 
+A course from [Datalumina](https://learn.datalumina.com/docs/customer-support-automation)
+
+An AI customer support app that reads Gmail messages, answers questions using a
+knowledge base, and escalates complex issues to a human.
+
+Built around the fictional Harbor & Pine store, the application combines
+Anthropic models with Python decision rules to handle product questions,
+troubleshooting, and support requests. Supabase PostgreSQL stores tickets,
+messages, processing events, and knowledge-base entries.
+
+## How it works
+
+1. The poller checks Gmail for inbox messages without the `ai-processed` label.
+2. Guards skip messages sent by the support account, automated replies, and bulk mail.
+3. A classifier identifies the topic, customer language, and need for human help.
+4. A support agent reads relevant knowledge-base sections and drafts a response.
+5. Python rules decide whether to send the answer or escalate the request.
+6. The app replies in the original Gmail thread and records the outcome in the database.
+
+Escalated conversations receive an acknowledgement and the `needs-human` label.
+The bot skips further messages in those threads until a colleague removes the
+label. Replacement and shipping actions are recorded as proposals for a human;
+the app does not fulfill orders or issue refunds.
+
+## Project structure
+
+- `app/poller.py` — recurring inbox polling and error logging.
+- `app/pipeline.py` — message processing, replies, and ticket updates.
+- `app/gmail.py` and `app/guards.py` — Gmail integration and message filtering.
+- `app/ai/` — classification, agent tools, structured outputs, and decision rules.
+- `app/db.py` — PostgreSQL queries and knowledge-base access.
+- `app/main.py` — FastAPI application with a `/health` endpoint.
+- `knowledge_base/` — editable Markdown support content.
+- `scripts/` — Gmail setup utilities and knowledge-base loading and seeding.
+- `supabase/migrations/` — database schema migrations.
+
+## Running the poller
+
+The project uses Python 3.13 or newer and `uv`. Configure `.env` with the Gmail
+OAuth credentials, `DATABASE_URL`, and `ANTHROPIC_API_KEY`. Apply the database
+migration and seed the knowledge base before processing customer messages.
+The Anthropic API account needs available credits.
+
+```bash
+uv sync
+uv run python -m app.poller
+```
+
+The poller sends real email replies through the configured Gmail account.
+Use a dedicated test inbox while developing. Set `POLL_INTERVAL_SECONDS` in
+`.env` to adjust the polling frequency, and stop the process with Ctrl+C.
+
 ## Knowledge base
 
 The six files in `knowledge_base/` contain the Harbor & Pine example policies
